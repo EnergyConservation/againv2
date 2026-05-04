@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LGU Iloilo City Team Vehicle Scheduling System</title>
+    <link rel="icon" href="iloilo_city_logo-removebg-preview.png" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body class="auth-required">
+
+    <div class="auth-gate" id="authGate">
+        <div class="auth-card official-login-card">
+            <div class="official-login-header">
+                <img class="official-login-logo" src="iloilo_city_logo-removebg-preview.png" alt="Iloilo City Logo" />
+                <div>
+                    <div class="official-kicker">Republic of the Philippines</div>
+                    <h2>LGU Iloilo City Vehicle Scheduling System</h2>
+                    <p>Secure access portal for authorized LGU personnel.</p>
+                </div>
+            </div>
+
+            <div class="official-login-divider"></div>
+
+            <div class="field">
+                <label>Email Address</label>
+                <input type="email" id="authEmail" autocomplete="email" placeholder="official.email@office.gov.ph" />
+            </div>
+            <div class="field">
+                <label>Password</label>
+                <input type="password" id="authPassword" autocomplete="current-password" placeholder="Minimum 6 characters" />
+            </div>
+            <div class="auth-actions auth-actions-split">
+                <button type="button" class="btn btn-primary" id="authSignInBtn">Sign In</button>
+                <button type="button" class="btn btn-secondary" id="authCreateBtn">Register as Requester</button>
+            </div>
+            <div class="requester-register-hint">
+                New requester? Enter your official email and password, then click <strong>Register as Requester</strong>.
+                Registered requester accounts are limited to Request Form and Live Schedule Board access.
+            </div>
+            <div class="auth-status" id="authStatus">Sign in with your LGU account. New authorized personnel may register as requester.</div>
+            <div class="official-login-note">Requester registration creates requester-only access. Admin access remains restricted to authorized admin accounts.</div>
+        </div>
+    </div>
+    <div class="app-shell">
+        <section class="hero">
+            <div class="hero-grid">
+                <div class="hero-main">
+                    <div class="hero-copy official-hero-copy">
+                        <img class="official-hero-logo" src="iloilo_city_logo-removebg-preview.png" alt="Iloilo City Logo" />
+                        <div>
+                            <h1>LGU Iloilo City Team Vehicle Scheduling System</h1>
+                        <p>Official vehicle requests, approvals, live schedules, reporting, and backup monitoring for LGU operations.</p>
+                        </div>
+                    </div>
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-label">Pending Requests</div>
+                            <div class="stat-value" id="statPending">0</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Scheduled Trips</div>
+                            <div class="stat-value" id="statApproved">0</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Ongoing Trips</div>
+                            <div class="stat-value" id="statOngoing">0</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Completed Trips</div>
+                            <div class="stat-value" id="statCompleted">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-panel">
+                    <div class="hero-panel-section digital-clock-card" aria-live="polite">
+                        <div class="hero-panel-title">Digital Time</div>
+                        <div class="digital-clock-time" id="dashboardDigitalTime">--:--:--</div>
+                        <div class="digital-clock-date" id="dashboardDigitalDate">Loading date...</div>
+                        <div class="digital-clock-zone">Philippine Standard Time</div>
+                    </div>
+                    <div class="hero-panel-section">
+                        <div class="hero-panel-title">Workspace View</div>
+                        <div class="role-switch">
+                            <button class="role-btn active" data-role="secondary">Requester View</button>
+                            <button class="role-btn" data-role="admin">Admin Approval</button>
+                        </div>
+                        <div class="role-note" id="roleNote"></div>
+                        <div class="auth-user-chip" id="authUserChip" style="display:none;">
+                            <strong id="authUserRole">Signed in</strong>
+                            <span id="authUserEmail"></span>
+                            <button type="button" class="btn btn-secondary" id="authSignOutBtn">Sign Out</button>
+                        </div>
+                    </div>
+                    <div class="hero-panel-section sync-toolbar">
+                        <div class="hero-panel-title">Team Sync</div>
+                        <div class="status-row">
+                            <span class="pill status-approved" id="syncStatusPill"><span class="badge-dot"></span> <span
+                                    id="syncStatusLabel">Ready</span></span>
+                        </div>
+                        <span class="muted" id="syncStatusText">Auto team sync is enabled. Refresh checks are not
+                            recorded in the audit log.</span>
+                        <button type="button" class="btn btn-secondary" id="manualSyncBtn"
+                            title="Manual sync check only. This action is not added to the audit log.">Sync Now</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="layout">
+            <aside class="sidebar">
+                <div class="nav-title">System Menu</div>
+                <button class="nav-btn" data-tab="requests" data-role-scope="all">Request Form</button>
+                <button class="nav-btn" data-tab="approvals" data-role-scope="admin">Approval Queue <span
+                        class="notify-badge" id="sidebarApprovalBadge">0</span></button>
+                <button class="nav-btn active" data-tab="schedule" data-role-scope="all">Live Schedule Board
+                    View</button>
+                <button class="nav-btn" data-tab="dispatch" data-role-scope="admin">Quick Trip Updates</button>
+                <button class="nav-btn" data-tab="settings" data-role-scope="admin">Vehicles & Drivers</button>
+                <button class="nav-btn" data-tab="reports" data-role-scope="admin">Reports</button>
+                <button class="nav-btn" data-tab="audit" data-role-scope="admin">Audit Log</button>
+                <button class="nav-btn" data-tab="archive" data-role-scope="admin">Archive & Backup</button>
+            </aside>
+
+            <main class="panel">
+                <section id="requests" class="tab-pane">
+                    <div class="section-header">
+                        <div>
+                            <h2>Fast Request Portal</h2>
+                            <p>A simple and efficient request portal designed for fast daily use by small teams of 10 to
+                                30 users.</p>
+                        </div>
+                        <div class="inline-actions admin-only hidden-by-role">
+                            <button class="btn btn-secondary" onclick="switchRole('admin'); switchTab('approvals');">Go
+                                to Approval Queue</button>
+                        </div>
+                    </div>
+
+                    <div id="requestAlert" class="alert alert-info"></div>
+
+                    <div>
+                        <div class="card">
+                            <h3>Create New Request</h3>
+                            <form id="requestForm">
+                                <div class="form-guide-card">
+                                    <div>
+                                        <strong>Guided Request Form</strong>
+                                        <span>Complete the request in small sections. Required trip details stay near
+                                            the top, while manual vehicle and odometer fields remain optional.</span>
+                                    </div>
+                                    <div class="guide-pill-row">
+                                        <span class="guide-pill">1 Requester</span>
+                                        <span class="guide-pill">2 Trip</span>
+                                        <span class="guide-pill">3 Vehicle</span>
+                                    </div>
+                                </div>
+                                <div class="smart-help-grid">
+                                    <div class="smart-help-item"><strong>Use clear routes</strong><span>Enter From, To,
+                                            and stopovers so the trip ticket is readable.</span></div>
+                                    <div class="smart-help-item"><strong>Time format</strong><span>Use a range like 8:00
+                                            AM to 12:00 PM for automatic duration.</span></div>
+                                    <div class="smart-help-item"><strong>Odometer start</strong><span>Optional here,
+                                            then auto-copied when the trip is completed.</span></div>
+                                </div>
+                                <div class="form-step-title"><span class="step-number">1</span>
+                                    <div>Requester Information<small>Who is requesting the vehicle?</small></div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="field">
+                                        <label>Office / Department</label>
+                                        <input type="text" id="office" required />
+                                    </div>
+                                    <div class="field">
+                                        <label>Requesting Officer</label>
+                                        <input type="text" id="requestingOfficer" required />
+                                    </div>
+                                </div>
+
+                                <div class="form-grid-3">
+                                    <div class="field">
+                                        <label>Date</label>
+                                        <input type="date" id="requestDate" required />
+                                    </div>
+                                    <div class="field">
+                                        <label>Time</label>
+                                        <input type="text" id="requestTime" required placeholder="hh:mm AM/PM" />
+                                    </div>
+                                    <div class="field">
+                                        <label>Tracking Number</label>
+                                        <input type="text" id="trackingNumber" readonly
+                                            placeholder="Auto-generated tracking number" />
+                                    </div>
+                                </div>
+
+                                <div class="form-step-title"><span class="step-number">2</span>
+                                    <div>Trip Details<small>Where, when, and why is the vehicle needed?</small></div>
+                                </div>
+
+                                <div class="field">
+                                    <label>Purpose of Trip</label>
+                                    <textarea id="purpose" required></textarea>
+                                </div>
+
+                                <div class="form-grid-3">
+                                    <div class="field">
+                                        <label>Priority Level</label>
+                                        <select id="priority" required>
+                                            <option value="Emergency">Emergency</option>
+                                            <option value="Field Operation">Field Operation</option>
+                                            <option value="Logistic">Logistic</option>
+                                            <option value="Routine">Routine</option>
+                                            <option value="Administrative Support">Administrative Support</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label>Date Needed</label>
+                                        <input type="date" id="dateNeeded" required />
+                                    </div>
+                                </div>
+
+                                <div class="form-grid-3">
+                                    <div class="field">
+                                        <label>Time Needed</label>
+                                        <input type="text" id="timeNeeded" required
+                                            placeholder="e.g. 8:00 AM to 12:00 PM" />
+                                        <span class="passenger-helper">Enter a time range, for example: 8:00 AM to 12:00
+                                            PM.</span>
+                                        <span class="passenger-helper">Duration is calculated automatically from the
+                                            time range.</span>
+                                    </div>
+                                    <div class="field">
+                                        <label>From</label>
+                                        <input type="text" id="fromLocation" required />
+                                    </div>
+                                    <div class="field">
+                                        <label>To</label>
+                                        <input type="text" id="toLocation" required />
+                                    </div>
+                                </div>
+
+                                <div class="field">
+                                    <label>Trip Chain Stops (between From and To)</label>
+                                    <input type="hidden" id="tripStops" />
+                                    <div class="trip-chain-builder">
+                                        <input type="text" id="tripStopEntry"
+                                            placeholder="Add stopover or next destination" />
+                                        <button type="button" class="btn btn-secondary" id="addTripStopBtn">Add
+                                            Stop</button>
+                                    </div>
+                                    <div class="passenger-helper">Optional. Add extra stops between From and To to build
+                                        a trip chain like City Hall → Stop 1 → Stop 2 → Final Destination.</div>
+                                    <div id="tripStopList" class="trip-stop-list"></div>
+                                    <div id="tripChainPreview" class="trip-chain-preview">Trip chain preview: enter From
+                                        and To, then add any middle stops if needed.</div>
+                                </div>
+
+                                <div class="form-step-title"><span class="step-number">3</span>
+                                    <div>Passengers and Vehicle<small>Add passengers and preferred vehicle type.</small>
+                                    </div>
+                                </div>
+
+                                <div class="form-grid-3">
+                                    <div class="field">
+                                        <label>No. of Passengers</label>
+                                        <input type="number" min="1" id="passengers" required />
+                                    </div>
+                                    <div class="field">
+                                        <label>Passenger Names</label>
+                                        <input type="hidden" id="passengerNames" />
+                                        <div class="passenger-name-builder">
+                                            <input type="text" id="passengerNameEntry"
+                                                placeholder="Type one passenger name" />
+                                            <button type="button" class="btn btn-secondary"
+                                                id="addPassengerNameBtn">Add</button>
+                                        </div>
+                                        <div class="passenger-helper"></div>
+                                        <div id="passengerNamesList" class="passenger-chip-list"></div>
+                                    </div>
+                                    <div class="field">
+                                        <label>Vehicle Type Needed</label>
+                                        <select id="vehicleType" required>
+                                            <option value="Sedan">Sedan</option>
+                                            <option value="Pickup">Pickup</option>
+                                            <option value="Van">Van</option>
+                                            <option value="Truck">Truck</option>
+                                            <option value="Motorcycle">Motorcycle</option>
+                                            <option value="Ambulance">Ambulance</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-step-title"><span class="step-number">4</span>
+                                    <div>Optional Assignment Details<small>Use these only when the driver, vehicle,
+                                            plate, or odometer are already known.</small></div>
+                                </div>
+
+                                <div class="form-grid-3">
+                                    <div class="field">
+                                        <label>Name of Driver (Manual)</label>
+                                        <input type="text" id="manualDriverName" placeholder="Optional" />
+                                    </div>
+                                    <div class="field">
+                                        <label>Vehicle Name (Manual)</label>
+                                        <input type="text" id="manualVehicleName" placeholder="Optional" />
+                                    </div>
+                                    <div class="field">
+                                        <label>Plate No. (Manual)</label>
+                                        <input type="text" id="manualPlateNo" placeholder="Optional" />
+                                    </div>
+                                </div>
+
+                                <div class="form-grid-3">
+                                    <div class="field">
+                                        <label>Odometer Start</label>
+                                        <input type="number" min="0" id="requestOdometerStart"
+                                            placeholder="Optional. Auto-fills trip completion" />
+                                        <span class="passenger-helper">This will be connected to the trip ticket and
+                                            copied automatically to Complete Trip / Optional Details.</span>
+                                    </div>
+                                </div>
+
+                                <div class="form-step-title"><span class="step-number">5</span>
+                                    <div>Review and Submit<small>Print a copy or submit directly to the approval
+                                            queue.</small></div>
+                                </div>
+
+                                <div class="mini-item" style="margin-bottom: 12px; background: #f8fafc;">
+                                    <strong>Simple Workflow</strong>
+                                    <span class="muted">When submitted, the request goes directly to the admin approval
+                                        queue. No separate logs are required, making the workflow faster and easier to
+                                        use. Manual Driver, Vehicle Name, and Plate No. entries are also added to
+                                        Vehicles and Drivers automatically, with duplicate detection.</span>
+                                </div>
+
+                                <div class="actions sticky-form-actions">
+                                    <button type="submit" class="btn btn-primary">Submit for Approval</button>
+                                    <button type="button" class="btn btn-secondary" id="printRequestFormBtn">Print
+                                        Request Form</button>
+                                    <button type="button" class="btn btn-secondary" id="requestFormReset">Reset
+                                        Form</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="card" style="margin-top: 16px;">
+                            <h3>Pending Requests Snapshot</h3>
+                            <div id="requestList"></div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <section id="approvals" class="tab-pane admin-only hidden-by-role">
+                    <div class="section-header">
+                        <div>
+                            <h2>Admin Approval Queue</h2>
+                            <p>Pending requests only. Review, add remarks, and approve or reject quickly for teams of 10
+                                to 30 users.</p>
+                        </div>
+                        <div class="inline-actions">
+                            <button class="btn btn-secondary" id="seedBtn">Load Sample Data</button>
+                            <button class="btn btn-danger" id="resetBtn">Clear All Data</button>
+                        </div>
+                    </div>
+
+                    <div id="approvalAlert" class="alert alert-info"></div>
+
+                    <div class="card-grid">
+                        <div class="card">
+                            <h3>Approval Notifications</h3>
+                            <div class="paged-list-shell">
+                                <div class="list-card-shell">
+                                    <div id="approvalNotificationList" class="mini-list paged-list-body"></div>
+                                </div>
+                                <div class="paged-list-controls">
+                                    <button type="button" class="btn btn-secondary"
+                                        id="approvalNotePrevBtn">Previous</button>
+                                    <span class="paged-list-status" id="approvalNotePageStatus">Page 1</span>
+                                    <button type="button" class="btn btn-secondary"
+                                        id="approvalNoteNextBtn">Next</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>Decision Guide</h3>
+                            <div class="mini-list">
+                                <div class="mini-item"><strong>Approve</strong><span class="muted">Moves the request to
+                                        the Scheduling Board and notifies the requester.</span></div>
+                                <div class="mini-item"><strong>Reject</strong><span class="muted">Stops the request and
+                                        records admin remarks for transparency.</span></div>
+                                <div class="mini-item"><strong>Notify</strong><span class="muted">Pending requests
+                                        automatically appear here for admin action.</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="table-wrap">
+                            <table class="fit-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Date Needed</th>
+                                        <th>Office</th>
+                                        <th>Officer</th>
+                                        <th>Route</th>
+                                        <th>Vehicle Type</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Admin Remarks</th>
+                                        <th class="admin-only hidden-by-role">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="approvalTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="schedule" class="tab-pane active">
+                    <div class="section-header">
+                        <div class="admin-only hidden-by-role">
+                            <h2>Scheduling Dashboard</h2>
+                            <p>Manage requests, schedules, and trip progress in one organized workspace.</p>
+                        </div>
+                        <div class="secondary-only hidden-by-role">
+                            <h2>Dashboard</h2>
+                            <p>Review the live schedule board with cleaner date and time display for faster scanning.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div id="scheduleAlert" class="alert alert-info"></div>
+
+                    <div class="card dashboard-chart-card" style="margin-bottom: 18px;">
+                        <div class="section-header">
+                            <div>
+                                <h2 style="font-size: 20px;">LGU Fleet Dashboard Overview</h2>
+                                <p>Visual summary of request status, priority distribution, and vehicle usage for LGU officials.</p>
+                            </div>
+                        </div>
+                        <div class="dashboard-chart-grid">
+                            <div class="chart-box">
+                                <h3>Trip Status Summary</h3>
+                                <canvas id="statusChart" height="210"></canvas>
+                            </div>
+                            <div class="chart-box">
+                                <h3>Priority Distribution</h3>
+                                <canvas id="priorityChart" height="210"></canvas>
+                            </div>
+                            <div class="chart-box chart-wide">
+                                <h3>Vehicle Usage</h3>
+                                <canvas id="vehicleUsageChart" height="240"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-grid admin-only hidden-by-role">
+                        <div class="card">
+                            <h3>Create Schedule</h3>
+                            <form id="scheduleForm">
+                                <div class="form-guide-card">
+                                    <div>
+                                        <strong>Scheduling Assistant</strong>
+                                        <span>Select an approved request first, then assign the vehicle and driver. The
+                                            board checks overlapping schedules before saving.</span>
+                                    </div>
+                                    <div class="guide-pill-row"><span class="guide-pill">Approved requests only</span>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label>Ready Request</label>
+                                    <select id="scheduleRequestId" required></select>
+                                </div>
+                                <div class="form-grid-3">
+                                    <div class="field">
+                                        <label>Vehicle Assignment</label>
+                                        <select id="scheduleAssignMode" required>
+                                            <option value="auto">Auto assign</option>
+                                            <option value="manual">Manual select</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label>Vehicle</label>
+                                        <select id="scheduleVehicleId" required></select>
+                                    </div>
+                                    <div class="field">
+                                        <label>Driver Name</label>
+                                        <select id="scheduleDriver" required></select>
+                                    </div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="field">
+                                        <label>Status</label>
+                                        <select id="scheduleStatus" required>
+                                            <option value="Ongoing">Ongoing</option>
+                                            <option value="Completed">Completed</option>
+                                            <option value="Cancelled">Cancelled</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label>Vehicle Assignment Note</label>
+                                        <input type="text" id="scheduleVehicleHint" readonly
+                                            placeholder="Recommended vehicle will appear here" />
+                                    </div>
+                                </div>
+                                <div class="actions">
+                                    <button type="submit" class="btn btn-primary">Add to Schedule</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="card">
+                            <h3>Scheduling Rules</h3>
+                            <div class="mini-list">
+                                <div class="mini-item"><strong>No overlapping schedules</strong><span class="muted">Same
+                                        vehicle cannot be booked at overlapping times on the same date.</span></div>
+                                <div class="mini-item"><strong>Priority override</strong><span class="muted">Emergency
+                                        requests may replace lower-priority trips when resources are limited.</span>
+                                </div>
+                                <div class="mini-item"><strong>Trip consolidation</strong><span class="muted">Requests
+                                        with the same route can be combined to save fuel.</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="section-header">
+                            <div>
+                                <h2 style="font-size: 20px;">Live Schedule Board</h2>
+                                <p>A clean board for quick scheduling and team coordination with a bulletin-style time
+                                    layout.</p>
+                            </div>
+                            <div class="schedule-search-shell">
+                                <input type="text" id="scheduleSearch"
+                                    placeholder="Search office, driver, vehicle, plate, route, or tracking no." />
+                            </div>
+                        </div>
+                        <div class="table-wrap excel-wrap schedule-board-scroll">
+                            <table id="scheduleBoardTable" class="fit-table">
+                                <thead>
+                                    <tr>
+                                        <th>Schedule</th>
+                                        <th>Vehicle</th>
+                                        <th>Plate No.</th>
+                                        <th>Driver</th>
+                                        <th>Requesting Office</th>
+                                        <th>Route</th>
+                                        <th>Purpose</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th class="admin-only hidden-by-role">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="scheduleTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="dispatch" class="tab-pane admin-only hidden-by-role">
+                    <div class="section-header">
+                        <div>
+                            <h2>Quick Trip Updates</h2>
+                            <p>Optional completion details only. Teams can finish trips directly from the schedule board
+                                without a long logbook.</p>
+                        </div>
+                    </div>
+
+                    <div id="dispatchAlert" class="alert alert-info"></div>
+
+                    <div class="card-grid">
+                        <div class="card">
+                            <h3>Complete Trip / Optional Details</h3>
+                            <form id="dispatchForm">
+                                <div class="form-guide-card">
+                                    <div>
+                                        <strong>Trip Completion Guide</strong>
+                                        <span>Choose the scheduled trip, confirm odometer and fuel, then save. Odometer
+                                            Start is filled automatically when available from the request ticket.</span>
+                                    </div>
+                                    <div class="guide-pill-row"><span class="guide-pill">Fast close-out</span></div>
+                                </div>
+                                <div class="field">
+                                    <label>Scheduled Trip</label>
+                                    <select id="dispatchScheduleId" required></select>
+                                </div>
+                                <div class="form-grid-3">
+                                    <div class="field">
+                                        <label>Time In</label>
+                                        <input type="text" id="timeIn" placeholder="hh:mm AM/PM" />
+                                    </div>
+                                    <div class="field">
+                                        <label>Log Out</label>
+                                        <input type="text" id="timeOut" placeholder="hh:mm AM/PM" />
+                                    </div>
+                                    <div class="field">
+                                        <label>Fuel Issued (L)</label>
+                                        <input type="number" min="0" step="0.1" id="fuelIssued"
+                                            placeholder="Optional" />
+                                    </div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="field">
+                                        <label>Odometer Start</label>
+                                        <input type="number" min="0" id="odometerStart" placeholder="Optional" />
+                                    </div>
+                                    <div class="field">
+                                        <label>Odometer End</label>
+                                        <input type="number" min="0" id="odometerEnd" placeholder="Optional" />
+                                    </div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="field">
+                                        <label>Route District</label>
+                                        <select id="routeDistrict">
+                                            <option value="">Select district</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label>Route Barangay</label>
+                                        <select id="routeBarangay" disabled>
+                                            <option value="">Select barangay</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="actions" style="margin-top:0; margin-bottom:12px;">
+                                    <button type="button" class="btn btn-secondary" id="addRouteStopBtn">Add Route
+                                        Stop</button>
+                                    <button type="button" class="btn btn-danger" id="clearRouteStopsBtn">Clear Route
+                                        Chain</button>
+                                </div>
+                                <div class="mini-item" style="margin-bottom:12px; background:#f8fafc;">
+                                    <strong>Route Chain Stops</strong>
+                                    <div id="routeChainStops" class="mini-list" style="margin-top:10px;"></div>
+                                </div>
+                                <div class="field">
+                                    <label>Route Taken</label>
+                                    <input type="text" id="routeTaken" readonly
+                                        placeholder="Optional. Leave blank to use the approved request route." />
+                                </div>
+                                <div class="field">
+                                    <label>Remarks</label>
+                                    <textarea id="dispatchRemarks"></textarea>
+                                </div>
+                                <div class="actions sticky-form-actions">
+                                    <button type="submit" class="btn btn-primary">Save Dispatch Log</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="card">
+                            <h3>Dispatch Entries</h3>
+                            <div class="paged-list-shell">
+                                <div class="list-card-shell">
+                                    <div id="dispatchList" class="mini-list paged-list-body"></div>
+                                </div>
+                                <div class="paged-list-controls">
+                                    <button type="button" class="btn btn-secondary"
+                                        id="dispatchPrevBtn">Previous</button>
+                                    <span class="paged-list-status" id="dispatchPageStatus">Page 1</span>
+                                    <button type="button" class="btn btn-secondary" id="dispatchNextBtn">Next</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="reports" class="tab-pane">
+                    <div class="section-header">
+                        <div>
+                            <h2>Daily, Weekly, and Monthly Reporting Output</h2>
+                            <p>Interactive detailed report plus grouped daily, weekly, and monthly summaries based on
+                                the active filters.</p>
+                        </div>
+                        <div class="excel-toolbar">
+                            <button class="btn btn-secondary" id="exportExcelBtn">Export Excel Workbook</button>
+                            <button class="btn btn-secondary" id="printReportBtn">Print Report</button>
+                        </div>
+                    </div>
+
+                    <div id="reportsAlert" class="alert alert-info"></div>
+
+                    <div class="card" style="margin-bottom: 18px;">
+                        <div class="section-header">
+                            <div>
+                                <h2 style="font-size: 20px;">Google Sheets / Backend Settings</h2>
+                                <p>Manual mode is enabled. Set the Apps Script URL and Spreadsheet ID here when you need
+                                    to connect this file to a different backend or workbook.</p>
+                            </div>
+                            <div class="excel-toolbar">
+                                <button class="btn btn-secondary" type="button" onclick="setGoogleSheetsExportUrl()">Set
+                                    Apps Script URL</button>
+                                <button class="btn btn-secondary" type="button"
+                                    onclick="setGoogleSheetsSpreadsheetId()">Set Spreadsheet ID</button>
+                                <button class="btn btn-secondary" type="button" onclick="openTargetSpreadsheet()">Open
+                                    Workbook</button>
+                                <button class="btn btn-secondary" type="button"
+                                    onclick="updateBackendSettingsPanel()">Show Latest Update</button>
+                            </div>
+                        </div>
+                        <div class="mini-list">
+                            <div class="mini-item"><strong>Current Apps Script URL</strong><span class="muted"
+                                    id="currentBackendUrlText">Loading...</span></div>
+                            <div class="mini-item"><strong>Current Spreadsheet ID</strong><span class="muted"
+                                    id="currentSpreadsheetIdText">Loading...</span></div>
+                            <div class="mini-item"><strong>Latest App Update</strong><span class="muted"
+                                    id="currentAppReleaseText">Loading...</span></div>
+                            <div class="mini-item"><strong>Latest Sync Status</strong><span class="muted"
+                                    id="currentSyncStatusText">Loading...</span></div>
+                        </div>
+                    </div>
+
+                    <div class="card-grid">
+                        <div class="card">
+                            <h3>Total Trips</h3>
+                            <div class="stat-value" style="color: var(--primary);" id="reportTrips">0</div>
+                        </div>
+                        <div class="card">
+                            <h3>Fuel Consumption (L)</h3>
+                            <div class="stat-value" style="color: var(--warning);" id="reportFuel">0</div>
+                        </div>
+                        <div class="card">
+                            <h3>Most Used Vehicle</h3>
+                            <div class="stat-value" style="font-size: 20px;" id="reportMostUsed">-</div>
+                        </div>
+                        <div class="card">
+                            <h3>Idle Vehicles</h3>
+                            <div class="paged-list-shell">
+                                <div id="reportIdle" class="mini-list paged-list-body"></div>
+                                <div class="paged-list-controls"><button type="button" class="btn btn-secondary"
+                                        id="idlePrevBtn">Previous</button><span class="paged-list-status"
+                                        id="idlePageStatus">Page 1</span><button type="button" class="btn btn-secondary"
+                                        id="idleNextBtn">Next</button></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-grid">
+                        <div class="card">
+                            <h3>Priority Summary</h3>
+                            <div class="paged-list-shell">
+                                <div id="prioritySummary" class="mini-list paged-list-body"></div>
+                                <div class="paged-list-controls"><button type="button" class="btn btn-secondary"
+                                        id="priorityPrevBtn">Previous</button><span class="paged-list-status"
+                                        id="priorityPageStatus">Page 1</span><button type="button"
+                                        class="btn btn-secondary" id="priorityNextBtn">Next</button></div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>Vehicle Utilization</h3>
+                            <div class="list-card-shell">
+                                <div id="vehicleSummary" class="mini-list scroll-card-list"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-bottom: 18px;">
+                        <div class="excel-toolbar" style="margin-bottom: 12px;">
+                            <input type="date" id="reportDateFrom" />
+                            <input type="date" id="reportDateTo" />
+                            <input type="text" id="reportTrackingFilter" placeholder="Filter by tracking number"
+                                oninput="renderReports()" />
+                            <select id="reportDistrictFilter" onchange="populateReportBarangays(); renderReports()">
+                                <option value="">All Districts</option>
+                                <option value="La Paz">La Paz</option>
+                                <option value="Jaro">Jaro</option>
+                                <option value="Mandurriao">Mandurriao</option>
+                                <option value="Molo">Molo</option>
+                                <option value="Lapuz">Lapuz</option>
+                                <option value="Arevalo">Arevalo</option>
+                                <option value="City Proper">City Proper</option>
+                            </select>
+                            <select id="reportBarangayFilter" onchange="renderReports()">
+                                <option value="">All Barangays</option>
+                            </select>
+                            <select id="reportStatusFilter" onchange="renderReports()">
+                                <option value="all">All Status</option>
+                                <option value="Ongoing">Ongoing</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Cancelled">Cancelled</option>
+                                <option value="Deleted">Deleted / Archived</option>
+                            </select>
+                            <button class="btn btn-secondary" onclick="renderReports()">Apply Filter</button>
+                        </div>
+                        <div class="mini-item" style="background:#f8fafc; margin-bottom: 0;">
+                            <strong>Export Scope</strong>
+                            <span class="muted">Excel and Google Sheets exports include Detailed, Daily, Weekly,
+                                Monthly, and Audit Log tabs. Daily, Weekly, and Monthly sheets are grouped summaries,
+                                not duplicate detailed rows. Use Fresh Start Reports when you want the Google Sheets
+                                report tabs and saved export history to begin again.</span>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-bottom: 18px;">
+                        <div class="section-header">
+                            <div>
+                                <h2 style="font-size: 20px;">Daily Summary Table</h2>
+                                <p>Grouped by trip date using the active filters.</p>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="fit-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Trips</th>
+                                        <th>Completed</th>
+                                        <th>Ongoing</th>
+                                        <th>Cancelled</th>
+                                        <th>Fuel (L)</th>
+                                        <th>Distance (km)</th>
+                                        <th>Vehicles Used</th>
+                                        <th>Offices Served</th>
+                                        <th>Most Used Vehicle</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dailySummaryTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-bottom: 18px;">
+                        <div class="section-header">
+                            <div>
+                                <h2 style="font-size: 20px;">Weekly Summary Table</h2>
+                                <p>Weekly totals are grouped from Monday to Sunday.</p>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="fit-table">
+                                <thead>
+                                    <tr>
+                                        <th>Week Range</th>
+                                        <th>Trips</th>
+                                        <th>Completed</th>
+                                        <th>Ongoing</th>
+                                        <th>Cancelled</th>
+                                        <th>Fuel (L)</th>
+                                        <th>Distance (km)</th>
+                                        <th>Vehicles Used</th>
+                                        <th>Offices Served</th>
+                                        <th>Most Used Vehicle</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="weeklySummaryTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-bottom: 18px;">
+                        <div class="section-header">
+                            <div>
+                                <h2 style="font-size: 20px;">Monthly Summary Table</h2>
+                                <p>Monthly totals are grouped by calendar month.</p>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="fit-table">
+                                <thead>
+                                    <tr>
+                                        <th>Month</th>
+                                        <th>Trips</th>
+                                        <th>Completed</th>
+                                        <th>Ongoing</th>
+                                        <th>Cancelled</th>
+                                        <th>Fuel (L)</th>
+                                        <th>Distance (km)</th>
+                                        <th>Vehicles Used</th>
+                                        <th>Offices Served</th>
+                                        <th>Most Used Vehicle</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="monthlySummaryTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card" id="detailedSummaryReportCard">
+                        <div class="section-header">
+                            <div>
+                                <h2 style="font-size: 20px;">Detailed Summary Report Table</h2>
+                                <p>Consolidated detailed trip, fuel, mileage, and trip status records for the filtered
+                                    selection.</p>
+                            </div>
+                            <div class="excel-toolbar">
+                                <button class="btn btn-secondary" onclick="exportSummaryToExcel()">Export Excel
+                                    Workbook</button>
+                                <button class="btn btn-secondary" type="button"
+                                    onclick="printDetailedSummaryReport()">Print Detailed Table</button>
+                                <button class="btn btn-secondary" id="btnGoogleSheetExport"
+                                    onclick="exportSummaryToGoogleSheets()">Google Sheets Workbook</button>
+                                <button class="btn btn-danger" id="btnFreshStartReports"
+                                    onclick="freshStartGoogleSheetsReports()">Fresh Start Reports</button>
+                                <button class="btn btn-secondary" onclick="setGoogleSheetsSpreadsheetId()">Set
+                                    Spreadsheet ID</button>
+                                <button class="btn btn-secondary" onclick="setGoogleSheetsExportUrl()">Set Apps Script
+                                    URL</button>
+                                <button class="btn btn-secondary" onclick="openTargetSpreadsheet()">Open Target
+                                    Workbook</button>
+                                <button class="btn btn-secondary" onclick="copySharedBackendUrl()">Copy Backend
+                                    URL</button>
+                            </div>
+                        </div>
+                        <div class="print-only-summary-note"><strong>Detailed Summary Report Table</strong> — printed
+                            from the active filtered report. Set printer scale to Actual Size / 100% for best layout.
+                        </div>
+                        <div class="table-wrap">
+                            <table class="fit-table" id="summaryReportTable">
+                                <thead>
+                                    <tr>
+                                        <th>Batch ID</th>
+                                        <th>Tracking No.</th>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Date Needed</th>
+                                        <th>Time Needed</th>
+                                        <th>Trip Day</th>
+                                        <th>Office</th>
+                                        <th>Requesting Officer</th>
+                                        <th>Vehicle</th>
+                                        <th>Plate Number</th>
+                                        <th>Driver</th>
+                                        <th>Route</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Fuel</th>
+                                        <th>Odometer Start</th>
+                                        <th>Odometer End</th>
+                                        <th>Odometer Distance</th>
+                                        <th class="action-col">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="summaryReportTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="paged-list-controls" style="margin-top: 12px;">
+                            <button type="button" class="btn btn-secondary" id="detailPrevBtn">Previous</button>
+                            <span class="paged-list-status" id="detailPageStatus">Page 1</span>
+                            <button type="button" class="btn btn-secondary" id="detailNextBtn">Next</button>
+                            <button type="button" class="btn btn-primary" id="printDetailedSummaryBtn">Print Detailed
+                                Table Only</button>
+                        </div>
+                    </div>
+                </section>
+
+
+
+                <section id="audit" class="tab-pane admin-only hidden-by-role">
+                    <div class="section-header">
+                        <div>
+                            <h2>Official Audit Log</h2>
+                            <p>Tracks important LGU vehicle scheduling actions for accountability and review.</p>
+                        </div>
+                        <div class="excel-toolbar">
+                            <input type="text" id="auditSearch"
+                                placeholder="Search action, user, tracking no., or details" />
+                            <button class="btn btn-secondary" id="exportAuditCsvBtn">Export Audit CSV</button>
+                            <button class="btn btn-secondary" id="printAuditBtn">Print Accountability</button>
+                        </div>
+                    </div>
+
+                    <div id="auditAlert" class="alert alert-info"></div>
+
+                    <div class="card" style="margin-bottom: 18px;">
+                        <div class="mini-list">
+                            <div class="mini-item"><strong>Accountability Note</strong><span class="muted">This log
+                                    records local system activity such as requests, approvals, schedules, trip updates,
+                                    exports, and deletions. The table shows 10 records per page with a scrollbar and
+                                    Next/Previous controls. Deleted accountability rows are retained as archived copies
+                                    for Excel and Google Sheets exports.</span></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="table-wrap audit-table-scroll">
+                            <table class="fit-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date / Time</th>
+                                        <th>Actor</th>
+                                        <th>Action</th>
+                                        <th>Target</th>
+                                        <th>Tracking No.</th>
+                                        <th>Summary</th>
+                                        <th>Details</th>
+                                        <th class="audit-action-col">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="auditLogTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="paged-list-controls audit-controls">
+                            <button type="button" class="btn btn-secondary" id="auditPrevBtn">Previous</button>
+                            <span class="paged-list-status" id="auditPageStatus">Page 1</span>
+                            <button type="button" class="btn btn-secondary" id="auditNextBtn">Next</button>
+                            <button type="button" class="btn btn-danger" id="deleteVisibleAuditBtn">Delete Current
+                                Page</button>
+                            <span class="audit-record-note">Exports still include deleted accountability records.</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="archive" class="tab-pane admin-only hidden-by-role">
+                    <div class="section-header">
+                        <div>
+                            <h2>Archive & Backup System</h2>
+                            <p>Automatic daily, monthly, and yearly local backups with restore and full-data export for
+                                LGU record protection.</p>
+                        </div>
+                        <div class="excel-toolbar">
+                            <button class="btn btn-primary" id="createManualBackupBtn">Create Backup Now</button>
+                            <button class="btn btn-secondary" id="saveLatestDriveBackupBtn">Save Latest to
+                                Drive</button>
+                            <button class="btn btn-secondary" id="syncDriveBackupsBtn">Sync Local Backups to
+                                Drive</button>
+                            <button class="btn btn-secondary" id="refreshDriveBackupsBtn">Refresh Drive Backups</button>
+                            <button class="btn btn-secondary" id="exportFullJsonBtn">Export Full JSON</button>
+                            <button class="btn btn-secondary" id="exportFullExcelBtn">Export Full Excel</button>
+                        </div>
+                    </div>
+
+                    <div id="archiveAlert" class="alert alert-info"></div>
+
+                    <div class="card production-readiness-card" style="margin-bottom: 18px;">
+                        <h3>Production Readiness Checklist</h3>
+                        <div class="mini-list">
+                            <div class="mini-item"><strong>Firebase Rules</strong><span class="muted">Before real LGU deployment, enforce admin/requester access in Firebase Authentication and Realtime Database rules, not only through hidden UI buttons.</span></div>
+                            <div class="mini-item"><strong>Official Firebase Project</strong><span class="muted">Replace the current capstone validation Firebase project configuration with the official LGU project credentials.</span></div>
+                            <div class="mini-item"><strong>Public Data Exposure</strong><span class="muted">If a public or mobile schedule board is used, show only safe read-only fields and hide sensitive passenger, purpose, and account details.</span></div>
+                            <div class="mini-item"><strong>End-to-End Testing</strong><span class="muted">Test requester registration, approval, scheduling conflict checks, dispatch completion, report export, backup, restore, and sign-out before turnover.</span></div>
+                        </div>
+                    </div>
+
+                    <div class="card-grid">
+                        <div class="card">
+                            <h3>Automatic Backup Status</h3>
+                            <div class="mini-list" id="backupStatusCards"></div>
+                        </div>
+                        <div class="card">
+                            <h3>Restore & Export Guide</h3>
+                            <div class="mini-list">
+                                <div class="mini-item"><strong>Daily Backup</strong><span class="muted">Created
+                                        automatically once per Manila calendar day when the system opens or saves
+                                        changes.</span></div>
+                                <div class="mini-item"><strong>Monthly Archive</strong><span class="muted">Created
+                                        automatically once per month for longer operational retention.</span></div>
+                                <div class="mini-item"><strong>Yearly Archive</strong><span class="muted">Created
+                                        automatically once per year for annual reference and thesis/LGU
+                                        documentation.</span></div>
+                                <div class="mini-item"><strong>Restore Safety</strong><span class="muted">Before
+                                        restore, the system creates a safety backup of the current state.</span></div>
+                                <div class="mini-item"><strong>Google Drive Backup</strong><span class="muted">Automatic
+                                        daily, monthly, and yearly backups can also be saved to the configured Google
+                                        Drive folder through Apps Script.</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-bottom: 18px;">
+                        <div class="section-header">
+                            <div>
+                                <h2 style="font-size: 20px;">Backup Inventory</h2>
+                                <p>Search, download, restore, or delete available backups.</p>
+                            </div>
+                            <div class="excel-toolbar">
+                                <input type="text" id="backupSearch"
+                                    placeholder="Search backup type, period, date, or reason" />
+                                <button class="btn btn-secondary" id="refreshBackupsBtn">Refresh</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="fit-table">
+                                <thead>
+                                    <tr>
+                                        <th>Created</th>
+                                        <th>Type</th>
+                                        <th>Period</th>
+                                        <th>Reason</th>
+                                        <th>Records</th>
+                                        <th>Size</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="backupTableBody"></tbody>
+                            </table>
+
+                            <div class="card" style="margin-bottom: 18px;">
+                                <div class="section-header">
+                                    <div>
+                                        <h2 style="font-size: 20px;">Google Drive Backup Inventory</h2>
+                                        <p>Backups saved in Google Drive through the shared Apps Script backend.</p>
+                                    </div>
+                                    <div class="excel-toolbar">
+                                        <span class="muted" id="driveBackupStatus">Drive backups not loaded yet.</span>
+                                    </div>
+                                </div>
+                                <div class="table-wrap">
+                                    <table class="fit-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Updated</th>
+                                                <th>File Name</th>
+                                                <th>Size</th>
+                                                <th>Drive Link</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="driveBackupTableBody">
+                                            <tr>
+                                                <td colspan="5">
+                                                    <div class="empty-state">Click Refresh Drive Backups to load backup
+                                                        files from Google Drive.</div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="settings" class="tab-pane">
+
+                    <div class="section-header">
+                        <div>
+                            <h2>Vehicles and Drivers</h2>
+                            <p>Maintain fleet and driver records for scheduling.</p>
+                        </div>
+                    </div>
+
+                    <div id="settingsAlert" class="alert alert-info"></div>
+
+                    <div class="card-grid">
+
+                        <div class="card">
+                            <h3>Add Vehicle</h3>
+                            <form id="vehicleForm">
+                                <div class="form-grid-3">
+                                    <div class="field">
+                                        <label>Vehicle Name</label>
+                                        <input type="text" id="vehicleName" required />
+                                    </div>
+                                    <div class="field">
+                                        <label>Plate No.</label>
+                                        <input type="text" id="vehiclePlate" required />
+                                    </div>
+                                    <div class="field">
+                                        <label>Type</label>
+                                        <select id="vehicleCategory" required>
+                                            <option>Sedan</option>
+                                            <option>Pickup</option>
+                                            <option>Van</option>
+                                            <option>Truck</option>
+                                            <option>Motorcycle</option>
+                                            <option>Ambulance</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="actions">
+                                    <button type="submit" class="btn btn-primary">Save Vehicle</button>
+                                </div>
+                            </form>
+                            <div class="list-card-shell" style="margin-top: 16px;">
+                                <div id="vehicleList" class="scroll-card-list"></div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3>Add Driver</h3>
+                            <form id="driverForm">
+                                <div class="field">
+                                    <label>Driver Name</label>
+                                    <input type="text" id="driverName" required />
+                                </div>
+                                <div class="actions">
+                                    <button type="submit" class="btn btn-primary">Save Driver</button>
+                                </div>
+                            </form>
+                            <div class="list-card-shell" style="margin-top: 16px;">
+                                <div id="driverList" class="scroll-card-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <div class="footer-note">Team Vehicle Scheduling System for Firebase real-time shared sync • No long manual logs
+            required • Archive & Backup Enabled</div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
